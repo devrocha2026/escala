@@ -301,11 +301,11 @@ const OLDC={'#e4002b':'#8b5cf6','#1f5fd1':'#059669','#1f8a4c':'#2563eb'};
 const DEF=()=>({cfg:{
   roles:[{id:'equip',name:'Equipamento',color:'#8b5cf6'},{id:'lig',name:'Ligação',color:'#059669'},{id:'yapt',name:'Yapt',color:'#2563eb'}],
   sites:[
-    {id:'nav',name:'Navegantes',daily:{},shifts:[{id:'nav1',label:'08:30 – 18:00',off:0,wd:[1,2,3,4,5,6],end:{6:'12:00'},teams:[['Jefferson','Tiago','Juliano','João Lucas']],req:{equip:1,lig:1,yapt:2}}]},
+    {id:'nav',name:'Navegantes',daily:{},oc:{people:['Jefferson','Tiago','Juliano','João Lucas'],qty:1,mon:1},shifts:[{id:'nav1',label:'08:30 – 18:00',off:0,wd:[1,2,3,4,5],end:{},teams:[[]],req:{equip:1,lig:1,yapt:2}}]},
     {id:'ita',name:'Itapema',daily:{equip:1},shifts:[
       {id:'ita1',label:'08:30 – 20:30',off:0,teams:[['Arthur','Lobinho','David'],['Filipe','Nauro','Robson']],req:{lig:1,yapt:2}},
       {id:'ita2',label:'12:00 – 00:00',off:0,teams:[['Allan','Everton','Enzo','Victor'],['Joabe','Pedro','Roberto','Iago']],req:{lig:2,yapt:2}}]}],
-  people:{},anchor:today(),month:today().slice(0,7),mode:'bal',seed:20261207,hol:['2026-12-25','2027-01-01'],vac:[],ocDays:[6]},ov:{}});
+  people:{},navOC:1,anchor:today(),month:today().slice(0,7),mode:'bal',seed:20261207,hol:['2026-12-25','2027-01-01'],vac:[],ocDays:[6]},ov:{}});
 
 let S,view=true,peek=false,admin=false,shot=false,tab='resumo',G=null,curMonth=null;
 const VIEW_URL='https://claude.ai/artifact/WUtMrs18tJQnN2qptpyJBe';
@@ -320,7 +320,8 @@ function fix(d){const b=DEF();if(!d||!d.cfg||!Array.isArray(d.cfg.roles)||!Array
   delete c.start;delete c.days;if(!Array.isArray(c.hol))c.hol=b.cfg.hol;if(!Array.isArray(c.vac))c.vac=[];if(!Array.isArray(c.ocDays))c.ocDays=[6];
   if(!Array.isArray(c.months)||!c.months.length)c.months=[today().slice(0,7)];c.months=[...new Set(c.months.filter(x=>/^\d{4}-\d{2}$/.test(x)))].sort();if(!c.months.includes(c.month))c.month=vM(c);
   c.sites.forEach(s=>{if(s.id==='nav'&&s.shifts.length===1&&!s.shifts[0].wd&&!s.shifts[0].teams.some(t=>t.some(Boolean))){const o=s.shifts[0],n={id:'nav1',label:'08:30 – 18:00',off:0,wd:[1,2,3,4,5,6],end:{6:'12:00'},teams:[['Jefferson','Tiago','Juliano','João Lucas']],req:{equip:1,lig:1,yapt:2}};o.label=n.label;o.wd=n.wd;o.end=n.end;o.teams=n.teams}
-    s.shifts.forEach(sh=>{if(!Array.isArray(sh.wd))sh.wd=[0,1,2,3,4,5,6];if(!sh.end||typeof sh.end!=='object')sh.end={}});if(!s.oc||!Array.isArray(s.oc.people))s.oc={people:[],qty:1};s.daily=s.daily||{}});c.roles.forEach(r=>{if(OLDC[r.color])r.color=OLDC[r.color]});return d}
+    s.shifts.forEach(sh=>{if(!Array.isArray(sh.wd))sh.wd=[0,1,2,3,4,5,6];if(!sh.end||typeof sh.end!=='object')sh.end={}});if(!s.oc||!Array.isArray(s.oc.people))s.oc={people:[],qty:1};s.daily=s.daily||{}});if(!c.navOC){const s=c.sites.find(x=>x.id==='nav');if(s){const ppl=[...new Set(s.shifts.flatMap(sh=>sh.teams.flat()).concat(s.oc.people).filter(Boolean))];s.shifts.forEach(sh=>{sh.teams=[[]];sh.wd=[1,2,3,4,5];sh.end={}});s.oc={people:ppl.length?ppl:['Jefferson','Tiago','Juliano','João Lucas'],qty:1,mon:1}}c.navOC=1}
+  c.roles.forEach(r=>{if(OLDC[r.color])r.color=OLDC[r.color]});return d}
 S=fix(DEF());try{const j=localStorage.getItem('escala');if(j)S=fix(JSON.parse(j))}catch(e){}
 const C=()=>S.cfg;
 const role=id=>C().roles.find(r=>r.id===id);
@@ -333,14 +334,16 @@ function gen(){
   const cfg=C(),pm=(cfg.per||{})[M()]||{seed:cfg.seed,mode:cfg.mode},mode=pm.mode,rnd=mulberry(pm.seed+parseInt(M().replace('-',''),10)),order=cfg.roles.map(r=>r.id),cnt={},last={},out=[];
   const c=(p,r)=>(cnt[p]&&cnt[p][r])||0,ocCnt={};
   const md=monthDays(),onVac=(p,dt)=>cfg.vac.some(v=>v.p===p&&dt>=v.from&&dt<=v.to);
+  const ocPick=(site,kk,dt)=>{const op=site.oc.people.filter(Boolean),r=[];if(!op.length)return r;const n=op.length,q=Math.min(n,Math.max(1,site.oc.qty||1));let i=((kk*q)%n+n)%n,tries=0;
+    while(r.length<q&&tries<n){const p=op[i];if(!onVac(p,dt))r.push(p);i=(i+1)%n;tries++}return r};
   let k=0;{const a=cfg.anchor,m0=md[0];if(m0>=a){for(let d=a;d<m0;d=addD(d,1))if(isOC(d))k++}else{for(let d=m0;d<a;d=addD(d,1))if(isOC(d))k--}}
   for(const date of md){
     const day={date,sites:{},hol:cfg.hol.includes(date)},di=diff(cfg.anchor,date),oc=isOC(date);
     for(const site of cfg.sites){
       const sd={shifts:{},vd:{},oc:[]},work=[],need={},dneed={...site.daily},asg=new Map();
-      const op=site.oc.people.filter(Boolean);
-      if(oc&&op.length){const n=op.length,q=Math.min(n,Math.max(1,site.oc.qty||1));let i=((k*q)%n+n)%n,tries=0;
-        while(sd.oc.length<q&&tries<n){const p=op[i];if(!onVac(p,date)){sd.oc.push(p);ocCnt[p]=(ocCnt[p]||0)+1}i=(i+1)%n;tries++}}
+      sd.fg=[];
+      if(oc){sd.oc=ocPick(site,k,date);sd.oc.forEach(p=>{ocCnt[p]=(ocCnt[p]||0)+1})}
+      if(site.oc.mon&&dObj(date).getDay()===1){const sat=addD(date,-2);if(dObj(sat).getDay()===6&&isOC(sat)){let kk=k;for(let d=addD(date,-1);d>=sat;d=addD(d,-1))if(isOC(d))kk--;sd.fg=ocPick(site,kk,sat).filter(p=>!onVac(p,date))}}
       for(const sh of site.shifts){
         const n=sh.teams.length||1,ti=((di+(sh.off||0))%n+n)%n;
         sd.shifts[sh.id]={team:ti,list:[],vago:{},vac:[]};need[sh.id]={...sh.req};
@@ -411,7 +414,8 @@ function render(){
         for(const[r,n]of Object.entries(x.vago))c+=`<span class="chip vg">Falta ${n} ${esc(role(r).name)}</span>`;
         if(i===s.shifts.length-1)for(const[r,n]of Object.entries(day.sites[s.id].vd))c+=`<span class="chip vg">Falta ${n} ${esc(role(r).name)}</span>`;
         h+=c+'</div>'})}
-    for(const s of cfg.sites){const o=day.sites[s.id].oc;if(o.length)h+=`<div class="grp"><div class="gl">Plantão${cfg.sites.length>1?' · '+esc(s.name):''}</div>${o.map(p=>`<span class="chip oc"><span class="nm">${esc(p)}</span><span class="ov">⚡</span></span>`).join('')}</div>`}
+    for(const s of cfg.sites){const o=day.sites[s.id].oc;if(o.length)h+=`<div class="grp"><div class="gl">Plantão${cfg.sites.length>1?' · '+esc(s.name):''}</div>${o.map(p=>`<span class="chip oc"><span class="nm">${esc(p)}</span><span class="ov">⚡</span></span>`).join('')}</div>`;
+      const f=day.sites[s.id].fg||[];if(f.length)h+=`<div class="grp"><div class="gl">Folga do plantão${cfg.sites.length>1?' · '+esc(s.name):''}</div>${f.map(p=>`<span class="chip folga"><span class="nm">${esc(p)}</span></span>`).join('')}</div>`}
     h+='</div></div>'}
   $('#cal').innerHTML=h;
   if(empty.length&&!view&&!shot)$('#legend').innerHTML+=`<span style="--c:var(--dim);font-weight:500"><i></i>${esc(empty.join(', '))}: sem pessoas cadastradas</span>`;
