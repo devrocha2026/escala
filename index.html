@@ -629,7 +629,7 @@ function save(){if(!admin)return;const j=JSON.stringify(S);try{localStorage.setI
   tmr=setTimeout(()=>{lastJ=j;const body=JSON.parse(j);chain=chain.then(()=>ref.set(body)).then(()=>{status('Salvo.')}).catch(e=>{if(e&&e.code==='invalid_argument'){canW=false;status('Somente leitura: você não pode alterar a escala compartilhada.')}else status('Não foi possível salvar agora.')}).finally(()=>{pend--})},700)}
 (async()=>{
   peek=location.hash==='#ver';
-  if(!window.claude){admin=true}
+  if(!window.claude){admin=false}
   else{try{const u=await claude.use('user');admin=!!(u&&((await u.canEdit())||(await u.isOwner())))}catch(e){admin=false}}
   document.body.classList.remove('loading');route();
   let db=null;try{db=window.claude&&await claude.use('db')}catch(e){}
