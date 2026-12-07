@@ -327,7 +327,7 @@ const C=()=>S.cfg;
 const role=id=>C().roles.find(r=>r.id===id);
 const pp=n=>C().people[n]||{fixed:'',no:[]};
 const addD=(s,n)=>{const t=dObj(s);t.setDate(t.getDate()+n);return ymd(t)};
-const isOC=dt=>C().ocDays.includes(dObj(dt).getDay())||C().hol.includes(dt);
+const isOC=dt=>C().ocDays.includes(dObj(dt).getDay());
 const monthDays=()=>{const[y,m]=M().split('-').map(Number),n=new Date(y,m,0).getDate();return Array.from({length:n},(_,i)=>`${y}-${pad(m)}-${pad(i+1)}`)};
 
 function gen(){
